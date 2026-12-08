@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
 import { Route as ApiTranscreverRouteImport } from './routes/api/transcrever'
 import { Route as ApiPublicHooksLimparRelatoriosRouteImport } from './routes/api/public/hooks/limpar-relatorios'
@@ -28,6 +29,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
@@ -50,6 +56,7 @@ const ApiPublicHooksLimparRelatoriosRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/app': typeof AuthenticatedAppRoute
   '/api/transcrever': typeof ApiTranscreverRoute
   '/api/public/hooks/limpar-relatorios': typeof ApiPublicHooksLimparRelatoriosRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/app': typeof AuthenticatedAppRoute
   '/api/transcrever': typeof ApiTranscreverRoute
   '/api/public/hooks/limpar-relatorios': typeof ApiPublicHooksLimparRelatoriosRoute
@@ -66,6 +74,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/_authenticated/app': typeof AuthenticatedAppRoute
   '/api/transcrever': typeof ApiTranscreverRoute
   '/api/public/hooks/limpar-relatorios': typeof ApiPublicHooksLimparRelatoriosRoute
@@ -75,6 +84,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/privacidade'
     | '/app'
     | '/api/transcrever'
     | '/api/public/hooks/limpar-relatorios'
@@ -82,6 +92,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/privacidade'
     | '/app'
     | '/api/transcrever'
     | '/api/public/hooks/limpar-relatorios'
@@ -90,6 +101,7 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/privacidade'
     | '/_authenticated/app'
     | '/api/transcrever'
     | '/api/public/hooks/limpar-relatorios'
@@ -99,6 +111,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
   ApiTranscreverRoute: typeof ApiTranscreverRoute
   ApiPublicHooksLimparRelatoriosRoute: typeof ApiPublicHooksLimparRelatoriosRoute
 }
@@ -124,6 +137,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/app': {
@@ -165,6 +185,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
   ApiTranscreverRoute: ApiTranscreverRoute,
   ApiPublicHooksLimparRelatoriosRoute: ApiPublicHooksLimparRelatoriosRoute,
 }

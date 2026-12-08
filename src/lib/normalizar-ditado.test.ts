@@ -19,7 +19,7 @@ describe("normalização alargada", () => {
     assert.equal(n("blocos um a três"), "Blocos 1 a 3");
   });
   test("gramas", () => {
-    assert.equal(n("peça com vinte gramas e 25 gramas"), "Peça com vinte gramas e 25 g");
+    assert.equal(n("peça com vinte gramas e 25 gramas"), "Peça com 20 g e 25 g");
   });
   test("parêntesis e traço", () => {
     assert.equal(n("lesão abrir parêntesis bloco um fechar parêntesis"), "Lesão (bloco 1)");
@@ -38,3 +38,12 @@ describe("normalização alargada", () => {
     assert.equal(n("com dois pontos de sutura"), "Com 2 pontos de sutura".replace("2", "dois"));
   });
 });
+
+ test("numeração e aspas com pausas, genérica", () => {
+   assert.equal(n('dois, traço, abrir aspas, dois, dorso, fechar aspas, traço, cilindro cutâneo com quatro milímetros, ponto.'), '2- "2- dorso" - Cilindro cutâneo com 4 mm.');
+   assert.equal(n('dois, traço, abrir aspas, dois, traço, sulco nasogeniano, fechar aspas, traço, fragmento fusiforme de pele com vinte e sete por dez por oito milímetros, ponto.'), '2- "2- sulco nasogeniano" - Fragmento fusiforme de pele com 27 x 10 x 8 mm.');
+ });
+ test("não adivinha identificadores em citações", () => {
+   assert.equal(n('abrir aspas com um aspeto avermelhado fechar aspas'), '"com um aspeto avermelhado"');
+   assert.equal(n('dois traço abrir aspas três, dorso fechar aspas traço fuso'), '2- "três, dorso" - Fuso');
+ });

@@ -188,7 +188,9 @@ export const normalizar = (frase: string) =>
 const numeroDe = (palavra: string | undefined): number | undefined => {
   if (!palavra) return undefined;
   if (/^\d+$/.test(palavra)) return Number(palavra);
-  return NUMEROS[palavra];
+  const partes = palavra.split(/\s+e\s+|\s+/);
+  if (!partes.every((p) => NUMEROS[p] !== undefined)) return undefined;
+  return partes.reduce((total, p) => total + (NUMEROS[p] ?? 0), 0);
 };
 
 /**
@@ -275,11 +277,11 @@ export function formatarAnalise(codigo: string): string {
 function lerAtalhoResumo(texto: string): ResumoComando | null {
   const resumo: ResumoComando = {};
 
-  const frag = texto.match(/^(?:sao |são )?(\d+|[a-z]+)\s+fragmentos?$/);
+  const frag = texto.match(/^(?:sao |são )?(\d+|[a-z ]+)\s+fragmentos?$/);
   const fragN = numeroDe(frag?.[1]);
   if (fragN !== undefined) resumo.fragmentos = fragN;
 
-  const blo = texto.match(/^(?:sao |são )?(\d+|[a-z]+)\s+blocos?$/);
+  const blo = texto.match(/^(?:sao |são )?(\d+|[a-z ]+)\s+blocos?$/);
   const bloN = numeroDe(blo?.[1]);
   if (bloN !== undefined) resumo.blocos = bloN;
 
@@ -352,7 +354,9 @@ export function interpretarRespostaResumo(
     return { tipo: "sair" };
 
   if (campo === "fragmentos" || campo === "blocos") {
-    const n = numeroDe(t.replace(/\s+(fragmentos?|blocos?)$/, "").trim());
+    const limpo = t.replace(/^(?:sao|foram|tem|temos|e|sim|ficam|fica)\s+/, "")
+      .replace(/\s+(fragmentos?|blocos?|cassetes?|pecas?)$/, "").trim();
+    const n = numeroDe(limpo);
     if (n !== undefined) return { tipo: "valor", resumo: { [campo]: n } };
     return null;
   }

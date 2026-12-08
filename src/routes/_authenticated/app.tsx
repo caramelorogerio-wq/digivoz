@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -7,6 +7,7 @@ import {
   Eraser,
   Copy,
   Save,
+  Pencil,
   LogOut,
   Trash2,
   Sparkles,
@@ -79,13 +80,13 @@ export const Route = createFileRoute("/_authenticated/app")({
       {
         name: "description",
         content:
-          "Grave a voz, transcreva em português europeu e guarde os relatórios associados aos seus doentes, em privado.",
+          "Grave, transcreva e exporte em português europeu, sem arquivo de relatórios na sessão atual.",
       },
       { property: "og:title", content: "Consultório — DermaVoz" },
       {
         property: "og:description",
         content:
-          "Ditado clínico, transcrição automática e arquivo privado de relatórios por médico.",
+          "Ditado clínico e exportação Word com sessão efémera e vocabulário pessoal.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -171,15 +172,6 @@ function AppPage() {
   const [activaId, setActivaId] = useState<string | null>(null);
 
   const [numeroAnalise, setNumeroAnalise] = useState("");
-
-  // O título da primeira amostra é o N.º da análise (ditado ou lido).
-  useEffect(() => {
-    setAmostras((lista) =>
-      lista.length && lista[0]!.titulo !== numeroAnalise
-        ? [{ ...lista[0]!, titulo: numeroAnalise }, ...lista.slice(1)]
-        : lista,
-    );
-  }, [numeroAnalise]);
 
   const [relatorios, setRelatorios] = useState<Relatorio[]>([]);
 
@@ -290,7 +282,7 @@ function AppPage() {
         .select(
           "id, titulo, texto, created_at, updated_at, expira_em, paciente_id, fragmentos, blocos, seccionado, inclusao, codigo_faturacao",
         )
-        .order("created_at", { ascending: false }),
+        .limit(0),
 
       supabase
         .from("termos_aprendidos")
@@ -600,6 +592,18 @@ function AppPage() {
 
       setTextoOtimizado(textoCompleto(revistas));
       setAmostras(revistas);
+      if (aprendizagem) {
+        try {
+          for (const [indice, revista] of revistas.entries()) {
+            const original = amostras[indice];
+            if (original && original.texto !== revista.texto) {
+              await guardarCorreccoes({ data: { antes: original.texto, depois: revista.texto } });
+            }
+          }
+          await carregar();
+          await actualizarContexto();
+        } catch { /* Aprendizagem auxiliar: não bloqueia o relatório. */ }
+      }
 
       toast.success(
         "Relatório otimizado. Reveja as alterações.",
@@ -619,21 +623,6 @@ function AppPage() {
 
   // Zero retenção (RGPD): os relatórios não são guardados no servidor.
   const guardar = async () => {
-    if (
-      aprendizagem &&
-      textoOtimizado &&
-      textoOtimizado !== texto
-    ) {
-      try {
-        // Só termos médicos isolados, sem ligação ao doente.
-        await guardarCorreccoes({
-          data: { antes: textoOtimizado, depois: texto },
-        });
-      } catch {
-        // auxiliar
-      }
-    }
-
     toast.info(
       "Os relatórios não são guardados. Exporte ou copie o texto antes de fechar.",
     );
@@ -709,6 +698,41 @@ function AppPage() {
     );
   };
 
+  const [editarId, setEditarId] = useState<string | null>(null);
+  const [editarTermo, setEditarTermo] = useState("");
+  const [editarDe, setEditarDe] = useState("");
+  const [novoTermo, setNovoTermo] = useState("");
+  const [novoDe, setNovoDe] = useState("");
+  const guardarEdicao = async () => {
+    if (!editarId || !editarTermo.trim()) return;
+    const { error } = await supabase.from("termos_aprendidos")
+      .update({ termo: editarTermo.trim(), correcao_de: editarDe.trim() || null }).eq("id", editarId);
+    if (error) { toast.error("Não foi possível guardar a alteração."); return; }
+    setEditarId(null);
+    await carregar();
+    await actualizarContexto();
+    toast.success("Termo atualizado.");
+  };
+  const adicionarTermo = async () => {
+    if (!novoTermo.trim()) return;
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) { toast.error("Sessão expirada."); return; }
+    const { error } = await supabase.from("termos_aprendidos").insert({
+      medico_id: data.user.id, termo: novoTermo.trim(), correcao_de: novoDe.trim() || null, origem: "manual",
+    });
+    if (error) { toast.error("Não foi possível adicionar o termo."); return; }
+    setNovoTermo(""); setNovoDe("");
+    await carregar(); await actualizarContexto();
+    toast.success("Termo adicionado ao vocabulário.");
+  };
+
+  useEffect(() => {
+    if (!texto.trim()) return;
+    const avisar = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [texto]);
+
   const exportar = async () => {
     if (!texto.trim()) {
       toast.error(
@@ -756,6 +780,7 @@ function AppPage() {
       setAmostras([nova]);
       setActivaId(nova.id);
       setNumeroAnalise("");
+      setTextoOtimizado(null);
       toast.success("Exportado. Campos limpos para a próxima análise.");
     } catch {
       toast.error(
@@ -1225,7 +1250,7 @@ function AppPage() {
             title="Nenhum dado clínico ou identificação de doente é gravado nos servidores. O texto fica apenas na memória do seu computador até exportar ou fechar."
           >
             <ShieldCheck className="size-3.5" />
-            Conforme RGPD · Zero retenção
+            Sessão efémera · Zero retenção
           </span>
 
           <Button
@@ -1310,7 +1335,7 @@ function AppPage() {
                     </h2>
 
                     <p className="mt-1 text-sm text-muted-foreground">
-                      Termos e correções recolhidos dos seus relatórios anteriores.
+                      Termos manuais e correções de grafia aprendidas após a otimização.
                     </p>
                   </div>
                 </div>
@@ -1329,6 +1354,13 @@ function AppPage() {
                 </Button>
               </div>
 
+              <div className="space-y-2">
+                <Label htmlFor="novo-termo">Termo correto</Label>
+                <Input id="novo-termo" value={novoTermo} onChange={(e) => setNovoTermo(e.target.value)} />
+                <Label htmlFor="novo-de">Quando ouvir… (opcional)</Label>
+                <Input id="novo-de" value={novoDe} onChange={(e) => setNovoDe(e.target.value)} />
+                <Button variant="outline" onClick={adicionarTermo} disabled={!novoTermo.trim()}>Adicionar termo</Button>
+              </div>
               {aprendizagem ? (
                 termos.length === 0 ? (
                   <div className="rounded-md border border-dashed border-border p-4 text-center">
@@ -1337,7 +1369,7 @@ function AppPage() {
                     </p>
 
                     <p className="mt-1 text-xs text-muted-foreground">
-                      As correções dos seus relatórios serão aprendidas automaticamente.
+                      A aprendizagem ocorre após otimizar, não ao copiar ou exportar.
                     </p>
                   </div>
                 ) : (
@@ -1347,7 +1379,16 @@ function AppPage() {
                         key={termo.id}
                         className="flex items-center gap-3 rounded-md border border-border bg-secondary/50 px-3 py-2"
                       >
-                        <div className="min-w-0 flex-1">
+                        {editarId === termo.id ? (
+                          <div className="min-w-0 flex-1 space-y-2">
+                            <Input aria-label="Editar termo correto" value={editarTermo} onChange={(e) => setEditarTermo(e.target.value)} />
+                            <Input aria-label="Editar quando ouvir" value={editarDe} onChange={(e) => setEditarDe(e.target.value)} />
+                            <div className="flex gap-2">
+                              <Button size="sm" onClick={guardarEdicao}>Guardar</Button>
+                              <Button size="sm" variant="outline" onClick={() => setEditarId(null)}>Cancelar</Button>
+                            </div>
+                          </div>
+                        ) : <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <span className="truncate text-sm font-medium text-foreground">
                               {termo.termo}
@@ -1365,17 +1406,11 @@ function AppPage() {
                           )}
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            removerTermo(termo)
-                          }
-                          className="shrink-0 text-muted-foreground transition-colors hover:text-destructive"
-                          aria-label={`Remover ${termo.termo}`}
-                          title="Remover do vocabulário"
-                        >
-                          <Trash2 className="size-4" />
-                        </button>
+                        }
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Editar ${termo.termo}`} title="Editar termo" onClick={() => {
+                          setEditarId(termo.id); setEditarTermo(termo.termo); setEditarDe(termo.correcao_de ?? "");
+                        }}><Pencil className="size-4" /></Button>
+                        <Button type="button" variant="ghost" size="icon" aria-label={`Remover ${termo.termo}`} title="Remover do vocabulário" onClick={() => removerTermo(termo)}><Trash2 className="size-4" /></Button>
                       </div>
                     ))}
                   </div>
@@ -1411,7 +1446,7 @@ function AppPage() {
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li>
                   <strong className="text-foreground">Processamento efémero:</strong>{" "}
-                  o áudio é apenas transcrito e otimizado, sem ficar armazenado.
+                  o áudio é enviado para transcrição; a aplicação não o arquiva. Os serviços externos têm condições próprias.
                 </li>
                 <li>
                   <strong className="text-foreground">Sem histórico no servidor:</strong>{" "}
@@ -1426,6 +1461,8 @@ function AppPage() {
                   guardam-se apenas termos médicos isolados, sem ligação a doentes.
                 </li>
               </ul>
+              <p className="text-sm text-muted-foreground">O campo do número da análise é tratado localmente para exportação. Se o ditar dentro da descrição, será enviado com o texto.</p>
+              <Link to="/privacidade" target="_blank" rel="noreferrer" className="text-sm text-primary underline">Consultar a Política de Privacidade completa</Link>
               <p className="text-xs text-muted-foreground">
                 O ficheiro Word exportado ou o texto copiado são a única cópia existente.
               </p>
@@ -1444,8 +1481,7 @@ function AppPage() {
                   </h2>
 
                   <p className="text-sm text-muted-foreground">
-                    Dite tudo seguido dizendo &quot;amostra&quot; antes de cada
-                    uma, ou edite cada bloco aqui.
+                    Descrição macroscópica e resumo técnico.
                   </p>
                 </div>
 
@@ -1459,6 +1495,8 @@ function AppPage() {
                 amostras={amostras}
                 activaId={amostraActiva.id}
                 onActivar={setActivaId}
+                numeroAnalise={numeroAnalise}
+                onNumeroAnaliseChange={setNumeroAnalise}
                 onTituloChange={(id, titulo) =>
                   actualizarAmostra(id, { titulo })
                 }
