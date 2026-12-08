@@ -59,6 +59,11 @@ describe("protecção do texto durante a gravação", () => {
 });
 
 describe("resumo guiado e recuperação silenciosa", () => {
+  it("aceita números compostos e introduções no resumo", () => {
+    expect(interpretarRespostaResumo("blocos", "são vinte e três blocos")).toEqual({ tipo: "valor", resumo: { blocos: 23 } });
+    expect(interpretarRespostaResumo("fragmentos", "temos três peças")).toEqual({ tipo: "valor", resumo: { fragmentos: 3 } });
+    expect(interpretarComandoEmContexto("vinte e cinco fragmentos", false)).toEqual({ tipo: "resumo", resumo: { fragmentos: 25 } });
+  });
   it("mantém as respostas directas campo a campo", () => {
     expect(interpretarRespostaResumo("fragmentos", "três")).toEqual({ tipo: "valor", resumo: { fragmentos: 3 } });
     expect(interpretarRespostaResumo("inclusao", "inclusão total")).toEqual({ tipo: "valor", resumo: { inclusao: "total" } });

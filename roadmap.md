@@ -12,7 +12,8 @@
 
 # Atualizações DermOpat desde 1/12 às 20:03
 
-- [ ] Comparar alterações e preservar a transcrição estável e os comandos diretos.
-- [ ] Trazer normalização e números do resumo técnico.
-- [ ] Acrescentar privacidade e atualizar «cada utilizador» na entrada.
-- [ ] Verificar testes, página de privacidade e ditado/exportação autenticados.
+- [x] Comparar alterações e preservar a transcrição estável e os comandos diretos.
+- [x] Trazer normalização e números do resumo técnico.
+- [x] Acrescentar privacidade e atualizar «cada utilizador» na entrada.
+- [x] Verificar 76 testes e páginas públicas em computador e telemóvel.
+- [ ] Verificar ditado, edição do vocabulário e exportação com sessão real — bloqueado: acesso à conta de teste não autorizado.

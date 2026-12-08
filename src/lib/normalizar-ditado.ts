@@ -57,10 +57,10 @@ export function normalizarDitado(texto: string): string {
   // Não adivinha números em citações nem insere traços em texto clínico livre.
   t = t.replace(
     new RegExp(String.raw`(^|\n|\.\s+)(\d+)-\s*"\s*(${W}|\d+)\s*,\s*([^"\n]+)"\s*-\s*([a-zà-ÿ])`, "gi"),
-    (original, inicio: string, numero: string, repetido: string, titulo: string, letra: string) => {
+    (original, inicio: string, identificador: string, repetido: string, titulo: string, letra: string) => {
       const valor = /^\d+$/.test(repetido) ? Number(repetido) : Number(numero(repetido));
-      if (valor !== Number(numero)) return original;
-      return `${inicio}${numero}- "${valor}- ${titulo.trim()}" - ${letra.toUpperCase()}`;
+      if (valor !== Number(identificador)) return original;
+      return `${inicio}${identificador}- "${valor}- ${titulo.trim()}" - ${letra.toUpperCase()}`;
     },
   );
   t = t.replace(/("\s*-\s*)([a-zà-ÿ])/gi, (_m, prefixo: string, letra: string) => prefixo + letra.toUpperCase());
