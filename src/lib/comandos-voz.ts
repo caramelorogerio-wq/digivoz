@@ -266,10 +266,12 @@ function juntarCodigo(texto: string): string {
  * As análises seguem o formato C<ano>H<número> (ex.: C26H1234).
  * Corrige leituras parciais: "26H1234" → "C26H1234", "SE26H…"/"S26H…" → "C26H…".
  */
-export function formatarAnalise(codigo: string): string {
+export function formatarAnalise(codigo: string, ano = new Date().getFullYear()): string {
   const c = codigo.toUpperCase().replace(/[^A-Z0-9/-]/g, "");
   const m = c.match(/^(?:C|CE|SE|S|K)?(\d{2})(?:H|AGA|ACA|A)(\d+)$/);
   if (m) return `C${m[1]}H${m[2]}`;
+  const numero = c.match(/^(?:H|AGA)?(\d+)$/);
+  if (numero) return `C${String(ano).slice(-2).padStart(2, "0")}H${numero[1]}`;
   return c;
 }
 

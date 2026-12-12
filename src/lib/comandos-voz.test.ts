@@ -1,10 +1,34 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   interpretarComandoEmContexto,
   interpretarRespostaResumo,
   sugerirComandos,
+  formatarAnalise,
 } from "./comandos-voz";
+
+describe("prefixo automático da análise ditada", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each(["Análise 1854", "Análise mil oitocentos e cinquenta e quatro", "Nova análise 1854", "Análise agá 1854"])(
+    "acrescenta C26H ao número de %s", (frase) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-12T12:00:00Z"));
+      expect(interpretarComandoEmContexto(frase, false)).toEqual({
+        tipo: frase.startsWith("Nova") ? "nova-analise" : "analise", valor: "C26H1854",
+      });
+    },
+  );
+  it("acompanha a mudança de ano e mantém zeros iniciais", () => {
+    expect(formatarAnalise("001854", 2027)).toBe("C27H001854");
+  });
+  it("respeita o ano explicitamente ditado", () => {
+    expect(formatarAnalise("C25H1854", 2026)).toBe("C25H1854");
+  });
+  it("não converte números do texto clínico durante a gravação", () => {
+    expect(interpretarComandoEmContexto("Análise 1854", true)).toBeNull();
+  });
+});
 
 describe("ordens directas fora da gravação", () => {
   it.each([

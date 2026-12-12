@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Keep voice parsing and recording-state restrictions in browser-safe pure helpers in `src/lib/comandos-voz.ts`, so command safety can be regression-tested without microphone hardware.
+- Resolve numeric spoken analysis identifiers with the current year inside `formatarAnalise`, preserving explicit years and leading zeros; this keeps both analysis commands consistent.
 - Apply explicit learned dictation substitutions in the browser through `src/lib/correccoes-ditado.ts` before formatting normalization; use current active vocabulary, Unicode word boundaries and a single pass to avoid guessed or cascading clinical changes.
 - Capture microphone audio with `{ audio: true }` and forward only audio and format to external transcription; do not inject macroscopic or learned spelling hints, to preserve the stable transcription baseline.
 - Run unit tests with the dedicated Vitest configuration rather than the app's SSR plugins, so mocked server-function handlers are tested without RPC transformation.
